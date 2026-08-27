@@ -15,30 +15,26 @@ export const createTour = async (req, res) => {
 // Get all tours with pagination
 export const getAllTours = async (req, res) => {
   try {
-       console.log( await Tour.find())
+    const { status } = req.query;
+    const statusFilters = {
+      Active: true,
+      Inactive: false,
+    };
 
-     let  {status } = req.query ; 
+    if (!Object.hasOwn(statusFilters, status)) {
+      return res
+        .status(400)
+        .json({ message: "Invalid status. Use Active or Inactive" });
+    }
 
-     if (!status || !status ==="Active" || !status === "Inactive") {
-           return res.status(400).json({message:"Invalid status"})
-     }
-     if (status==="Inactive"){
-        status = false 
-     } else if (status==="Active") {
-       status = true 
-     } 
-    console.log(status)
+    const isActive = statusFilters[status];
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const pipeline = [
       {
         $match: {
           booking_close: { $gt: today },
-        },
-      },
-      {
-        $match: {
-          status:true,
+          status: isActive,
         },
       },
       {
@@ -112,12 +108,13 @@ export const getAllTours = async (req, res) => {
       },
     ];
 
-   delete req.query.status ; 
+    const query = { ...req.query };
+    delete query.status;
 
     // Use the pagination utility
     const { results: tours, pagination } = await paginate(Tour, {
       pipeline,
-      query: req.query,
+      query,
       defaultLimit: 10,
     });
 
