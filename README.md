@@ -35,7 +35,7 @@
 - [Testing & Quality Assurance](#testing--quality-assurance)
   - [Testing Roadmap](#testing-roadmap)
   - [Load Testing](#load-testing)
-- [Docker Support](#docker-support)
+- [Containerization](#containerization)
 - [Deployment](#deployment)
 - [Security](#security)
   - [Security Guidelines](#security-guidelines)
@@ -123,9 +123,7 @@ Trakies consolidates these workflows into a unified RESTful API platform.
 | **JWT (jsonwebtoken)** | ^9.0.2 | JSON Web Token implementation for authentication |
 | **bcryptjs** | ^2.4.3 | Password hashing library |
 | **AWS SDK v3 (`@aws-sdk/client-s3`)** | ^3.651.1 | Cloud storage client for media asset uploads |
-| **Nodemailer** | ^7.0.11 | Email sending utility |
 | **Artillery** | ^2.0 | Load testing tool (`load-test.yml`) |
-| **Docker** | Container | Containerization specification (`Dockerfile`) |
 
 ---
 
@@ -272,9 +270,8 @@ trakies_backend/
 │   ├── ApiError.js
 │   ├── pagination.js
 │   └── validateInputs.js
-├── .env                       # Environment variables configuration file
+├── .env.example               # Safe sample environment variables
 ├── .gitignore                 # Git ignore rules
-├── Dockerfile                 # Docker configuration (Node 18 base image)
 ├── app.js                     # Express app setup and middleware configuration
 ├── index.js                   # Application entry point
 ├── load-test.yml              # Artillery load test configuration
@@ -309,7 +306,11 @@ Before running Trakies locally, make sure you have the following installed:
    ```
 
 3. **Configure Environment Variables**:
-   Create a `.env` file in the root directory (see [Environment Variables](#environment-variables)).
+   Copy the example file and fill in your local credentials:
+   ```bash
+   cp .env.example .env
+   ```
+   See [Environment Variables](#environment-variables) for the expected keys.
 
 4. **Start the Database**:
    Ensure your local MongoDB daemon is running or your MongoDB Atlas instance is accessible.
@@ -347,7 +348,7 @@ The following scripts are defined in `package.json`:
 
 | Command | Description |
 | ------- | ----------- |
-| `npm run dev` | Starts the server in development mode using `nodemon` (auto-reloads on file changes). |
+| `npm run dev` | Starts the server with `nodemon`; install `nodemon` locally or globally before using this script. |
 | `npm start` | Runs the server in production mode using `node index.js`. |
 | `npm test` | Placeholder test script (currently unconfigured). |
 
@@ -486,11 +487,29 @@ Base Route: `/api/tour` and `/api`
 | Method | Endpoint | Access | Header Requirements | Description |
 | ------ | -------- | ------ | ------------------- | ----------- |
 | `POST` | `/api/tour/create-tour` | Admin/Coordinator | `x-user-email` | Creates a new tour record. |
-| `GET` | `/api/tour/get-alltours?status=Active` | Public | None | Returns paginated list of active/inactive tours with nested images, inclusions, exclusions, baggage lists, and booked count. |
+| `GET` | `/api/tour/get-alltours?status=Active` | Public | None | Returns a paginated list of active or inactive tours with nested images, inclusions, exclusions, baggage lists, and booked count. |
 | `GET` | `/api/tour/get-tour?id=<ID>` | Public | None | Fetches single tour by ID with all aggregated metadata. |
 | `POST` | `/api/tour/update-tour` | Public | None | Updates tour details by `id` in payload. |
 | `DELETE` | `/api/tour/delete-tour?id=<ID>` | Admin/Coordinator | `x-user-email` | Deletes a tour by ID. |
 | `GET` | `/api/clone-tour?tourId=<ID>` | Admin/Coordinator | `x-user-email` | Clones a tour and all related child sub-documents in a single transaction. |
+
+#### Tour List Query Parameters
+
+`GET /api/tour/get-alltours` requires a `status` query parameter because the Tour schema stores active state as a boolean.
+
+| Parameter | Required | Accepted values | Default | Description |
+| --------- | -------- | --------------- | ------- | ----------- |
+| `status` | Yes | `Active`, `Inactive` | - | Filters tours by the boolean `status` field. |
+| `page` | No | Positive integer | `1` | Pagination page number. |
+| `limit` | No | Positive integer | `10` | Number of tours returned per page. |
+
+Example:
+
+```http
+GET /api/tour/get-alltours?status=Inactive&page=1&limit=10
+```
+
+Invalid or missing `status` values return `400 Bad Request`.
 
 ---
 
@@ -678,21 +697,9 @@ npx artillery run load-test.yml
 
 ---
 
-## Docker Support
+## Containerization
 
-The application includes a `Dockerfile` for containerized execution.
-
-### Building and Running with Docker
-
-1. **Build Docker Image**:
-   ```bash
-   docker build -t trakies-backend .
-   ```
-
-2. **Run Docker Container**:
-   ```bash
-   docker run -p 9000:9000 --env-file .env trakies-backend
-   ```
+This checkout does not currently include a `Dockerfile`. Run the app directly with `npm start` on a Node.js 18+ host, or add a Dockerfile in a separate contribution if containerized deployment is required.
 
 ---
 
@@ -923,7 +930,7 @@ Incoming HTTP Request: POST /api/tour/create-tour
 ## FAQ
 
 #### Q: Which Node.js version should I use?
-Node.js v18 or higher is recommended (matching the base image in `Dockerfile`).
+Node.js v18 or higher is recommended for the current Express and Mongoose dependency versions.
 
 #### Q: How does tour cloning work under the hood?
 Tour cloning (`/api/clone-tour`) uses MongoDB session transactions (`mongoose.startSession()`). It copies a tour document and all associated child entities (checkpoints, notes, transport, accommodation, inclusions, exclusions) atomically. If any insertion fails, the entire transaction rolls back.
@@ -968,7 +975,8 @@ Based on inspecting this repository, the following open-source community files a
 | File | Status | Recommendation |
 | ---- | ------ | -------------- |
 | `README.md` | Existing (Updated) | Essential project overview & documentation. |
-| `.env.example` | Missing | Add to provide a safe sample environment file. |
+| `.env.example` | Existing | Keep updated whenever required environment keys change. |
+| `Dockerfile` | Missing | Add only when containerized deployment support is introduced. |
 | `CONTRIBUTING.md` | Missing | Add to extract contribution guidelines into a separate guide. |
 | `LICENSE` | Missing | Add an MIT or Apache 2.0 license file. |
 | `CODE_OF_CONDUCT.md` | Missing | Add Contributor Covenant code of conduct. |
