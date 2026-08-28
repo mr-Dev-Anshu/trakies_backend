@@ -35,7 +35,6 @@
 - [Testing & Quality Assurance](#testing--quality-assurance)
   - [Testing Roadmap](#testing-roadmap)
   - [Load Testing](#load-testing)
-- [Docker Support](#docker-support)
 - [Deployment](#deployment)
 - [Security](#security)
   - [Security Guidelines](#security-guidelines)
@@ -123,9 +122,6 @@ Trakies consolidates these workflows into a unified RESTful API platform.
 | **JWT (jsonwebtoken)** | ^9.0.2 | JSON Web Token implementation for authentication |
 | **bcryptjs** | ^2.4.3 | Password hashing library |
 | **AWS SDK v3 (`@aws-sdk/client-s3`)** | ^3.651.1 | Cloud storage client for media asset uploads |
-| **Nodemailer** | ^7.0.11 | Email sending utility |
-| **Artillery** | ^2.0 | Load testing tool (`load-test.yml`) |
-| **Docker** | Container | Containerization specification (`Dockerfile`) |
 
 ---
 
@@ -305,18 +301,18 @@ Before running Trakies locally, make sure you have the following installed:
 
 2. **Install Dependencies**:
    ```bash
-   npm install
+   npm ci
    ```
 
 3. **Configure Environment Variables**:
-   Create a `.env` file in the root directory (see [Environment Variables](#environment-variables)).
+   Copy `.env.example` to `.env`, then replace its placeholder values (see [Environment Variables](#environment-variables)).
 
 4. **Start the Database**:
    Ensure your local MongoDB daemon is running or your MongoDB Atlas instance is accessible.
 
 5. **Run the Development Server**:
    ```bash
-   npm run dev
+   npm start
    ```
    The server will start listening on `http://localhost:9000`.
 
@@ -347,9 +343,10 @@ The following scripts are defined in `package.json`:
 
 | Command | Description |
 | ------- | ----------- |
-| `npm run dev` | Starts the server in development mode using `nodemon` (auto-reloads on file changes). |
 | `npm start` | Runs the server in production mode using `node index.js`. |
-| `npm test` | Placeholder test script (currently unconfigured). |
+| `npm test` | Runs the built-in Node.js unit tests. |
+
+> `npm run dev` references `nodemon`, but `nodemon` is not currently declared in `package.json`. Use `npm start` unless you install it separately.
 
 ---
 
@@ -563,6 +560,7 @@ Trakies implements two complementary security mechanisms:
 1. **JWT Verification (`middleware/authCheck.js`)**:
    - Parses the `Authorization` header for `Bearer <token>`.
    - Verifies the signature using `process.env.SECRETE_KEY`.
+   - This middleware is available for routes to opt into, but no router currently mounts it.
    - Attaches decoded payload to `req.user`.
 
 2. **Role Authorization (`middleware/checkAdminRole.js`)**:
@@ -660,41 +658,21 @@ const { results, pagination } = await paginate(Tour, {
 
 ### Testing Roadmap
 
-Automated unit and integration test suites are not currently implemented (`npm test` is a placeholder). Contributors are encouraged to help set up testing!
+`npm test` runs the current unit tests with Node.js's built-in test runner. Integration tests that exercise Express and MongoDB are not yet implemented.
 
 Recommended testing structure to contribute:
-- **Framework**: Jest or Vitest
 - **Supertest**: For Express API endpoint integration testing
 - **mongodb-memory-server**: For isolated database unit testing
 
 ### Load Testing
 
-The repository includes an **Artillery** load testing configuration file (`load-test.yml`).
+The repository includes an Artillery configuration file (`load-test.yml`), but Artillery is not installed as a project dependency.
 
-To run a load test against a running instance:
+To run it without changing project dependencies, start the API and use:
 ```bash
 npx artillery run load-test.yml
 ```
 
----
-
-## Docker Support
-
-The application includes a `Dockerfile` for containerized execution.
-
-### Building and Running with Docker
-
-1. **Build Docker Image**:
-   ```bash
-   docker build -t trakies-backend .
-   ```
-
-2. **Run Docker Container**:
-   ```bash
-   docker run -p 9000:9000 --env-file .env trakies-backend
-   ```
-
----
 
 ## Deployment
 
@@ -923,7 +901,7 @@ Incoming HTTP Request: POST /api/tour/create-tour
 ## FAQ
 
 #### Q: Which Node.js version should I use?
-Node.js v18 or higher is recommended (matching the base image in `Dockerfile`).
+Node.js v18 or higher is recommended.
 
 #### Q: How does tour cloning work under the hood?
 Tour cloning (`/api/clone-tour`) uses MongoDB session transactions (`mongoose.startSession()`). It copies a tour document and all associated child entities (checkpoints, notes, transport, accommodation, inclusions, exclusions) atomically. If any insertion fails, the entire transaction rolls back.
@@ -968,7 +946,7 @@ Based on inspecting this repository, the following open-source community files a
 | File | Status | Recommendation |
 | ---- | ------ | -------------- |
 | `README.md` | Existing (Updated) | Essential project overview & documentation. |
-| `.env.example` | Missing | Add to provide a safe sample environment file. |
+| `.env.example` | Existing | Copy it to `.env` and replace placeholder values for local development. |
 | `CONTRIBUTING.md` | Missing | Add to extract contribution guidelines into a separate guide. |
 | `LICENSE` | Missing | Add an MIT or Apache 2.0 license file. |
 | `CODE_OF_CONDUCT.md` | Missing | Add Contributor Covenant code of conduct. |
