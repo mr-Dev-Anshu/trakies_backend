@@ -16,8 +16,8 @@ export const addCheckedPoint = async (req, res) => {
       return res.status(400).json({ messaage: "Aready created" });
     }
     const newCheckedPoint = new CheckedPoint(req.body);
-    newCheckedPoint.save();
-    return res.status(200).json(newCheckedPoint);
+    await newCheckedPoint.save();
+    return res.status(201).json(newCheckedPoint);
   } catch (error) {
     return res.status(500).json(error.message);
   }
