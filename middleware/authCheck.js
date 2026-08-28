@@ -1,10 +1,20 @@
 import jwt from 'jsonwebtoken'
+
+const getBearerToken = (authHeader) => {
+    if (typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
+        return null;
+    }
+
+    const token = authHeader.slice('Bearer '.length).trim();
+    return token || null;
+}
+
 const authCheck = async (req, res, next) => {
     const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    const token = getBearerToken(authHeader);
+    if (!token) {
         return res.status(401).json({ message: 'Unauthorized: No token provided' });
     }
-    const token = authHeader.split('')[1];
     try {
         const decode = jwt.verify(token, process.env.SECRETE_KEY);
         req.user = decode;
@@ -14,4 +24,4 @@ const authCheck = async (req, res, next) => {
     }
 }
 
-export { authCheck }; 
+export { authCheck, getBearerToken };
