@@ -3,7 +3,7 @@ import Notes from "../models/Note.js";
 export const createNotes = async (req, res) => {
   try {
     const newNotes = new Notes(req.body);
-    newNotes.save();
+    await newNotes.save();
     res.status(201).json(newNotes);
   } catch (error) {
     console.log(error);

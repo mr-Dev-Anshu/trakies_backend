@@ -17,9 +17,14 @@ export const getExpanses = async (req, res) => {
     if (!tour_id) {
       return res.status(400).json("Please provide tour id ");
     }
+    const tour = await Tour.findOne({ _id: tour_id }).select('tour_cost');
+    if (!tour) {
+      return res.status(404).json("Tour not found");
+    }
+    const { tour_cost } = tour;
+
     const expanses = await Expanse.find({ tour_id });
     const allBookingCout = await Booking.countDocuments({ tourId: tour_id });
-    const { tour_cost } = await Tour.findOne({ _id: tour_id }).select('tour_cost')
 
     const spent = await Expanse.aggregate([
       { $match: { tour_id: new mongoose.Types.ObjectId(tour_id) } },
@@ -37,7 +42,8 @@ export const getExpanses = async (req, res) => {
       },
     ]);
 
-    const balance = (Number(allBookingCout)* Number(tour_cost)) - Number(spent[0]?.spent)|| 0 ; 
+    const spentAmount = spent[0]?.spent || 0;
+    const balance = (Number(allBookingCout) * Number(tour_cost)) - spentAmount;
 
     return res.status(200).json({ expanses, spent, budget: Number(allBookingCout) * Number(tour_cost), balance});
   } catch (error) {
