@@ -1,3 +1,7 @@
 export const validateInput = (input) => {
-  return !input || input.trim() === null;
+  return (
+    input === undefined ||
+    input === null ||
+    (typeof input === "string" && input.trim() === "")
+  );
 };
